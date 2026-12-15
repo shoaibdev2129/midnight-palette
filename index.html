@@ -38,12 +38,25 @@ input{position:absolute;opacity:0;width:1px;height:1px}
 </div>
 </div>
 <canvas id="c"></canvas>
-<audio id="song" src="song.mp3" preload="auto"></audio>
+<audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 <script>
+const _au=document.getElementById('song');
+
+// Play song directly on the Upload tap (a real user gesture) so it is never blocked
+document.querySelector('label').addEventListener('click',()=>{_au.muted=false;_au.volume=.8;_au.play().catch(()=>{});});
+// Instagram/Facebook in-app browsers often block audio: show a tip
+if(/Instagram|FBAN|FBAV/i.test(navigator.userAgent)){
+  const t=document.createElement('div');
+  t.textContent='Sound ke liye ⋮ / ••• dabake "Open in browser" chuno';
+  t.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e3a93a;color:#000;font:600 13px sans-serif;text-align:center;padding:8px';
+  document.body.appendChild(t);
+}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 document.getElementById('file').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   const au=document.getElementById('song');au.volume=.8;au.currentTime=0;au.play().catch(()=>{});
+  const retry=()=>{au.play().catch(()=>{});};
+  ['pointerdown','touchstart','click'].forEach(t=>window.addEventListener(t,retry,{once:true}));
   const im=new Image();
   im.onload=()=>{document.getElementById('up').style.display='none';cv.style.display='block';paint(im);};
   im.src=URL.createObjectURL(f);
